@@ -7665,8 +7665,10 @@ bool QmlMainWindow::handleShortcut(QKeyEvent *event)
                 normalTime();
             return true;
         case Qt::Key_F2:
-            // menu with the picture, sound and display settings; frees the mouse while it is open
-            if (session) {
+            // menu with the picture, sound and display settings; frees the mouse while it is open.
+            // Only a real key press counts: a controller reports its right stick click to the app as
+            // an F2 key for menu navigation, and that must never open the menu in the middle of a game.
+            if (session && event->spontaneous()) {
                 emit menuRequested();
                 return true;
             }

@@ -1102,7 +1102,8 @@ void Settings::SetDpadTouchShortcut4(uint button) {
 
 bool Settings::GetStreamMenuEnabled() const
 {
-	return settings.value("settings/stream_menu_enabled", true).toBool();
+	// off by default: the app is operated from the keyboard, the controller belongs to the game
+	return settings.value("settings/stream_menu_enabled", false).toBool();
 }
 
 void Settings::SetStreamMenuEnabled(bool enabled)
