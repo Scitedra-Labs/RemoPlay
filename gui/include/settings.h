@@ -456,6 +456,10 @@ class Settings : public QObject
 		int GetKeyboardScheme() const;
 		void SetKeyboardScheme(int scheme);
 
+		// the get in / get out key also switches between on foot and driving
+		bool GetAutoDrivingMode() const;
+		void SetAutoDrivingMode(bool enabled);
+
 		bool GetDpadTouchEnabled() const;
 		void SetDpadTouchEnabled(bool enabled);
 

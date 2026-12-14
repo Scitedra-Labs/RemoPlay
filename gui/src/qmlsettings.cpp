@@ -847,6 +847,17 @@ int QmlSettings::keyboardScheme() const
     return settings->GetKeyboardScheme();
 }
 
+bool QmlSettings::autoDrivingMode() const
+{
+    return settings->GetAutoDrivingMode();
+}
+
+void QmlSettings::setAutoDrivingMode(bool enabled)
+{
+    settings->SetAutoDrivingMode(enabled);
+    emit autoDrivingModeChanged();
+}
+
 void QmlSettings::setKeyboardScheme(int scheme)
 {
     settings->SetKeyboardScheme(scheme);
@@ -2004,6 +2015,7 @@ void QmlSettings::refreshAllKeys()
     emit mouseStickSensitivityChanged();
     emit keyHintsEnabledChanged();
     emit keyboardSchemeChanged();
+    emit autoDrivingModeChanged();
     emit keyboardEnabledChanged();
     emit dpadTouchEnabledChanged();
     emit iDROnFECFailureEnabledChanged();

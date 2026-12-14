@@ -12,6 +12,7 @@
 #include "../../lib/src/utils.h"
 
 #include <QKeyEvent>
+#include <QDateTime>
 #include <QMutexLocker>
 #include <QtMath>
 #include <atomic>
@@ -314,6 +315,7 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	this->mouse_stick_sensitivity = settings->GetMouseStickSensitivity();
 	this->key_hints_enabled = settings->GetKeyHintsEnabled();
 	this->keyboard_scheme = settings->GetKeyboardScheme();
+	this->auto_driving_mode = settings->GetAutoDrivingMode();
 	this->enable_keyboard = false;
 	this->enable_dualsense = true;
 	this->enable_idr_on_fec_failure = settings->GetIDROnFECFailureEnabled();
@@ -693,6 +695,8 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	key_hints_visible = connect_info.key_hints_enabled;
 	perf_stats_visible = false;
 	keyboard_scheme = connect_info.keyboard_scheme;
+	auto_driving_mode = connect_info.auto_driving_mode;
+	driving_mode_switched_ms = 0;
 	if(mouse_stick_enabled)
 		AddKeyboardAliases();
 	if (connect_info.enable_dualsense)
@@ -1094,6 +1098,21 @@ void StreamSession::HandleMouseMoveEvent(QMouseEvent *event, qreal width, qreal 
 	SendFeedbackState();
 }
 
+void StreamSession::SetDrivingMode(bool driving)
+{
+	if(driving == driving_mode)
+		return;
+	driving_mode = driving;
+	// let go of everything the previous mode may still be holding
+	keyboard_state.l2_state = 0;
+	keyboard_state.r2_state = 0;
+	keyboard_state.left_x = 0;
+	keyboard_state.left_y = 0;
+	keyboard_state.buttons = 0;
+	SendFeedbackState();
+	emit DrivingModeChanged();
+}
+
 void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 {
 	if(!keyboard_controller_enabled)
@@ -1104,15 +1123,7 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 	{
 		if(event->type() == QEvent::Type::KeyPress && !event->isAutoRepeat())
 		{
-			driving_mode = !driving_mode;
-			// let go of everything the previous mode may still be holding
-			keyboard_state.l2_state = 0;
-			keyboard_state.r2_state = 0;
-			keyboard_state.left_x = 0;
-			keyboard_state.left_y = 0;
-			keyboard_state.buttons = 0;
-			SendFeedbackState();
-			emit DrivingModeChanged();
+			SetDrivingMode(!driving_mode);
 		}
 		return;
 	}
@@ -1144,6 +1155,21 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 
 	int button = key_map[Qt::Key(event->key())];
 	bool press_event = event->type() == QEvent::Type::KeyPress;
+
+	// Getting in and out of a vehicle is Triangle. The key mapped to it (F) also switches between on foot
+	// and driving, so W and S become the pedals without a second key press. E presses Triangle too but is
+	// the key for other interactions, so it leaves the mode alone (0x05E7 is E on the Hebrew layout).
+	// A second press right after the first one is the "leave the engine on" double tap, not a new switch.
+	if(mouse_stick_enabled && auto_driving_mode && press_event && button == CHIAKI_CONTROLLER_BUTTON_PYRAMID
+		&& event->key() != Qt::Key_E && event->key() != 0x05E7)
+	{
+		const qint64 now = QDateTime::currentMSecsSinceEpoch();
+		if(now - driving_mode_switched_ms > 700)
+		{
+			driving_mode_switched_ms = now;
+			SetDrivingMode(!driving_mode);
+		}
+	}
 
 	if(mouse_stick_enabled && driving_mode)
 	{

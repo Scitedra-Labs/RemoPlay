@@ -1033,6 +1033,15 @@ void Settings::SetKeyboardScheme(int scheme)
 	settings.setValue("settings/keyboard_scheme", scheme == 1 ? 1 : 0);
 }
 
+bool Settings::GetAutoDrivingMode() const
+{
+	return settings.value("settings/auto_driving_mode", true).toBool();
+}
+void Settings::SetAutoDrivingMode(bool enabled)
+{
+	settings.setValue("settings/auto_driving_mode", enabled);
+}
+
 
 bool Settings::GetDpadTouchEnabled() const
 {

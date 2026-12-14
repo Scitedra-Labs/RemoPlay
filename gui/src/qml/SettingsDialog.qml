@@ -2512,6 +2512,21 @@ DialogView {
                             opacity: 0.7
                             text: qsTr("While playing: F1 shows or hides the list, ` switches between on foot and driving")
                         }
+                        CheckBox {
+                            text: qsTr("Switch to driving by itself when getting in a vehicle")
+                            checked: Chiaki.settings.autoDrivingMode
+                            onToggled: Chiaki.settings.autoDrivingMode = checked
+                            enabled: Chiaki.settings.mouseStickEnabled
+                            Layout.alignment: Qt.AlignRight
+                            focusPolicy: Qt.NoFocus
+                            Material.roundedScale: Material.SmallScale
+                        }
+                        Label {
+                            Layout.maximumWidth: 380
+                            wrapMode: Text.WordWrap
+                            opacity: 0.7
+                            text: qsTr("The get in / get out key (F) switches between on foot and driving, so W and S drive right away. Use E for doors and other actions. If the mode is ever wrong, press ` to fix it.")
+                        }
                         RowLayout {
                             spacing: 10
                             Label {

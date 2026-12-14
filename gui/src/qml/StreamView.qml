@@ -1341,7 +1341,8 @@ Item {
         onDrivingChanged: {
             if (!Chiaki.session)
                 return;
-            drivingModeLabel.text = driving ? qsTr("Driving mode") : qsTr("On foot mode");
+            drivingModeLabel.text = driving ? qsTr("Driving mode: W / S are the pedals   (` to go back)")
+                : qsTr("On foot mode   (` for driving)");
             drivingModeNotice.opacity = 1;
             drivingModeTimer.restart();
         }

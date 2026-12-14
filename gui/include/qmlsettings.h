@@ -85,6 +85,7 @@ class QmlSettings : public QObject
     Q_PROPERTY(float mouseStickSensitivity READ mouseStickSensitivity WRITE setMouseStickSensitivity NOTIFY mouseStickSensitivityChanged)
     Q_PROPERTY(bool keyHintsEnabled READ keyHintsEnabled WRITE setKeyHintsEnabled NOTIFY keyHintsEnabledChanged)
     Q_PROPERTY(int keyboardScheme READ keyboardScheme WRITE setKeyboardScheme NOTIFY keyboardSchemeChanged)
+    Q_PROPERTY(bool autoDrivingMode READ autoDrivingMode WRITE setAutoDrivingMode NOTIFY autoDrivingModeChanged)
     Q_PROPERTY(bool keyboardEnabled READ keyboardEnabled WRITE setKeyboardEnabled NOTIFY keyboardEnabledChanged)
     Q_PROPERTY(bool dpadTouchEnabled READ dpadTouchEnabled WRITE setDpadTouchEnabled NOTIFY dpadTouchEnabledChanged)
     Q_PROPERTY(bool iDROnFECFailureEnabled READ iDROnFECFailureEnabled WRITE setIDROnFECFailureEnabled NOTIFY iDROnFECFailureEnabledChanged)
@@ -563,6 +564,9 @@ public:
     int keyboardScheme() const;
     void setKeyboardScheme(int scheme);
 
+    bool autoDrivingMode() const;
+    void setAutoDrivingMode(bool enabled);
+
     bool keyboardEnabled() const;
     void setKeyboardEnabled(bool enabled);
 
@@ -701,6 +705,7 @@ signals:
     void mouseStickSensitivityChanged();
     void keyHintsEnabledChanged();
     void keyboardSchemeChanged();
+    void autoDrivingModeChanged();
     void keyboardEnabledChanged();
     void dpadTouchEnabledChanged();
     void dpadTouchIncrementChanged();

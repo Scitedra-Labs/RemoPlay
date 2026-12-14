@@ -99,6 +99,7 @@ class SdeckHapticsWorker;
 		float mouse_stick_sensitivity;
 		bool key_hints_enabled;
 		int keyboard_scheme;
+		bool auto_driving_mode;
 		bool enable_dualsense;
 		bool auto_regist;
 		float haptic_override;
@@ -256,6 +257,10 @@ class StreamSession : public QObject
 		// small strip with bitrate, packet loss and dropped frames, F3 shows and hides it
 		bool perf_stats_visible;
 		int keyboard_scheme;
+		// the get in / get out key switches the mode by itself
+		bool auto_driving_mode;
+		qint64 driving_mode_switched_ms;
+		void SetDrivingMode(bool driving);
 		bool dpad_regular;
 		bool dpad_regular_touch_switched;
 		uint dpad_touch_shortcut1;
