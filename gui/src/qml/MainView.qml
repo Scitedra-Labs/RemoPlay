@@ -295,10 +295,13 @@ Pane {
             visible: modelData.display
             id: delegate
             width: parent ? parent.width : 0
-            height: modelData.display ? 196 : 0
+            height: modelData.display ? (canAutoConnect ? 240 : 196) : 0
             readonly property bool highlighted: ListView.isCurrentItem
             readonly property bool online: modelData.state == "ready"
             readonly property bool standby: modelData.state == "standby"
+            // Only a paired console found on the home network can connect by itself
+            readonly property bool canAutoConnect: !!modelData.registered && !!modelData.mac && !modelData.duid
+            readonly property bool autoConnectOn: canAutoConnect && Chiaki.settings.autoConnectMac == modelData.mac
 
             function connectToHost() {
                 // First connection: sign in to PlayStation once, then registration is automatic
@@ -403,7 +406,7 @@ Pane {
                                     if (delegate.online)
                                         return qsTr("Online");
                                     if (delegate.standby)
-                                        return qsTr("Rest mode");
+                                        return modelData.registered ? qsTr("Rest mode - wakes up by itself when you click Play") : qsTr("Rest mode");
                                     return qsTr("Not found on the network");
                                 }
                             }
@@ -431,6 +434,22 @@ Pane {
                             color: consolePane.softText
                             visible: !!modelData.app
                             text: modelData.app ? qsTr("App: %1").arg(modelData.app) : ""
+                        }
+
+                        // Quick connect: this console starts streaming as soon as the app opens
+                        RowLayout {
+                            visible: delegate.canAutoConnect
+                            spacing: 6
+                            Switch {
+                                focusPolicy: Qt.NoFocus
+                                checked: delegate.autoConnectOn
+                                onToggled: Chiaki.settings.autoConnectMac = checked ? modelData.mac : ""
+                            }
+                            Label {
+                                text: qsTr("Connect by itself when the app opens")
+                                font.pixelSize: 16
+                                color: delegate.autoConnectOn ? "#ffffff" : consolePane.softText
+                            }
                         }
                     }
 

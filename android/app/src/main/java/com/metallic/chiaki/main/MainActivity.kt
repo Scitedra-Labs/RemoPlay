@@ -55,6 +55,10 @@ class MainActivity : AppCompatActivity()
 		binding.registerButton.setOnClickListener { showRegistration() }
 		binding.registerLabelButton.setOnClickListener { showRegistration() }
 
+		binding.psnAccountButton.setOnClickListener {
+			startActivity(Intent(this, com.metallic.chiaki.regist.PsnLoginActivity::class.java))
+		}
+
 		setupBackNavigation()
 
 		viewModel = ViewModelProvider(this, viewModelFactory { MainViewModel(getDatabase(this), Preferences(this)) })
@@ -79,6 +83,13 @@ class MainActivity : AppCompatActivity()
 		UpdateManager.checkForUpdate(this)
 	}
 
+	private fun updatePsnAccountButton()
+	{
+		val signedIn = com.metallic.chiaki.regist.PsnLoginActivity.savedAccountId(this) != null
+		binding.psnAccountButton.setText(if(signedIn) R.string.psn_account_signed_in else R.string.regist_psn_login_button)
+		binding.psnAccountInfoTextView.setText(if(signedIn) R.string.psn_account_ready_info else R.string.psn_account_needed_info)
+	}
+
 	private fun updateEmptyInfo()
 	{
 		if(viewModel.displayHosts.value?.isEmpty() ?: true)
@@ -101,6 +112,7 @@ class MainActivity : AppCompatActivity()
 	override fun onStart()
 	{
 		super.onStart()
+		updatePsnAccountButton()
 		viewModel.discoveryManager.resume()
 	}
 
