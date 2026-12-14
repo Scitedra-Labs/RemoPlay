@@ -1042,6 +1042,15 @@ void Settings::SetAutoDrivingMode(bool enabled)
 	settings.setValue("settings/auto_driving_mode", enabled);
 }
 
+bool Settings::GetPerfMeterEnabled() const
+{
+	return settings.value("settings/perf_meter_enabled", true).toBool();
+}
+void Settings::SetPerfMeterEnabled(bool enabled)
+{
+	settings.setValue("settings/perf_meter_enabled", enabled);
+}
+
 
 bool Settings::GetDpadTouchEnabled() const
 {

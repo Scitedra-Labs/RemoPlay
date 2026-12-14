@@ -2521,6 +2521,14 @@ DialogView {
                             text: qsTr("While playing: F1 shows or hides the list, ` switches between on foot and driving")
                         }
                         CheckBox {
+                            text: qsTr("Show the FPS and network meter while playing (F3)")
+                            checked: Chiaki.settings.perfMeterEnabled
+                            onToggled: Chiaki.settings.perfMeterEnabled = checked
+                            Layout.alignment: Qt.AlignRight
+                            focusPolicy: Qt.NoFocus
+                            Material.roundedScale: Material.SmallScale
+                        }
+                        CheckBox {
                             text: qsTr("Switch to driving by itself when getting in a vehicle")
                             checked: Chiaki.settings.autoDrivingMode
                             onToggled: Chiaki.settings.autoDrivingMode = checked

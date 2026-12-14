@@ -3017,6 +3017,7 @@ void QmlMainWindow::presentFrame(ChiakiFfmpegFrame frame, int32_t frames_lost, q
     }
 
     dropped_frames_current.fetchAndAddRelaxed(frames_lost);
+    stream_frames_current.fetchAndAddRelaxed(1);
 
     if (!frame.frame)
         return;
@@ -5320,6 +5321,11 @@ renderer_backend_ready:
         if (dropped_frames != dropped_frames_next) {
             dropped_frames = dropped_frames_next;
             emit droppedFramesChanged();
+        }
+        int stream_fps_next = stream_frames_current.fetchAndStoreRelaxed(0);
+        if (stream_fps != stream_fps_next) {
+            stream_fps = stream_fps_next;
+            emit streamFpsChanged();
         }
     });
 

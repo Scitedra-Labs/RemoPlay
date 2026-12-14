@@ -316,6 +316,7 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	this->key_hints_enabled = settings->GetKeyHintsEnabled();
 	this->keyboard_scheme = settings->GetKeyboardScheme();
 	this->auto_driving_mode = settings->GetAutoDrivingMode();
+	this->perf_meter_enabled = settings->GetPerfMeterEnabled();
 	this->enable_keyboard = false;
 	this->enable_dualsense = true;
 	this->enable_idr_on_fec_failure = settings->GetIDROnFECFailureEnabled();
@@ -693,7 +694,7 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	key_map = connect_info.key_map;
 	driving_mode = false;
 	key_hints_level = connect_info.key_hints_enabled ? 1 : 0;
-	perf_stats_visible = false;
+	perf_stats_visible = connect_info.perf_meter_enabled;
 	keyboard_scheme = connect_info.keyboard_scheme;
 	auto_driving_mode = connect_info.auto_driving_mode;
 	driving_mode_switched_ms = 0;
@@ -1138,7 +1139,7 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 		return;
 	}
 	// F3 shows and hides the performance strip
-	if(mouse_stick_enabled && event->key() == Qt::Key_F3 && !key_map.contains(Qt::Key_F3))
+	if(event->key() == Qt::Key_F3 && !key_map.contains(Qt::Key_F3))
 	{
 		if(event->type() == QEvent::Type::KeyPress && !event->isAutoRepeat())
 		{

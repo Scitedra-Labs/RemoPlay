@@ -460,6 +460,10 @@ class Settings : public QObject
 		bool GetAutoDrivingMode() const;
 		void SetAutoDrivingMode(bool enabled);
 
+		// frames per second and network meter over the stream
+		bool GetPerfMeterEnabled() const;
+		void SetPerfMeterEnabled(bool enabled);
+
 		bool GetDpadTouchEnabled() const;
 		void SetDpadTouchEnabled(bool enabled);
 

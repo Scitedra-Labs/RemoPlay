@@ -1636,7 +1636,7 @@ Item {
         }
     }
 
-    // F3: bitrate, packet loss and dropped frames of the stream
+    // F3: frames per second, bitrate, packet loss and dropped frames of the stream
     Rectangle {
         visible: !!Chiaki.session && Chiaki.session.perfStatsVisible
         anchors {
@@ -1660,7 +1660,8 @@ Item {
                 if (!parent.visible || !Chiaki.session)
                     return "";
                 const loss = isFinite(Chiaki.session.averagePacketLoss) ? Chiaki.session.averagePacketLoss * 100 : 0;
-                return qsTr("%1 Mbps").arg(Chiaki.session.measuredBitrate.toFixed(1)) + "   ·   "
+                return qsTr("%1 FPS").arg(Chiaki.window.streamFps) + "   ·   "
+                    + qsTr("%1 Mbps").arg(Chiaki.session.measuredBitrate.toFixed(1)) + "   ·   "
                     + qsTr("%1% packet loss").arg(loss.toFixed(1)) + "   ·   "
                     + qsTr("%1 dropped frames").arg(Chiaki.window.droppedFrames);
             }

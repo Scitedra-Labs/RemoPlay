@@ -100,6 +100,7 @@ class SdeckHapticsWorker;
 		bool key_hints_enabled;
 		int keyboard_scheme;
 		bool auto_driving_mode;
+		bool perf_meter_enabled;
 		bool enable_dualsense;
 		bool auto_regist;
 		float haptic_override;

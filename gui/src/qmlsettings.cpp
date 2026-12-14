@@ -858,6 +858,17 @@ void QmlSettings::setAutoDrivingMode(bool enabled)
     emit autoDrivingModeChanged();
 }
 
+bool QmlSettings::perfMeterEnabled() const
+{
+    return settings->GetPerfMeterEnabled();
+}
+
+void QmlSettings::setPerfMeterEnabled(bool enabled)
+{
+    settings->SetPerfMeterEnabled(enabled);
+    emit perfMeterEnabledChanged();
+}
+
 void QmlSettings::setKeyboardScheme(int scheme)
 {
     settings->SetKeyboardScheme(scheme);
@@ -2016,6 +2027,7 @@ void QmlSettings::refreshAllKeys()
     emit keyHintsEnabledChanged();
     emit keyboardSchemeChanged();
     emit autoDrivingModeChanged();
+    emit perfMeterEnabledChanged();
     emit keyboardEnabledChanged();
     emit dpadTouchEnabledChanged();
     emit iDROnFECFailureEnabledChanged();
