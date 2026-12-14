@@ -1924,7 +1924,11 @@ DialogView {
                                 text: "%1 (%2, %3)".arg(Chiaki.settings.streamerMode ? "hidden" : modelData.mac).arg(modelData.ps5 ? "PS5" : "PS4").arg(modelData.name)
                                 height: 80
                                 width: parent ? parent.width : 0
-                                leftPadding: autoConnectButton.width + 40
+                                // Room for the switch on one side and the Delete button on the other. In the Hebrew
+                                // layout the two swap sides, so the padding has to swap with them or the text sits
+                                // on top of the switch.
+                                leftPadding: (root.rtl ? deleteConsoleButton.width : autoConnectButton.width) + 40
+                                rightPadding: (root.rtl ? autoConnectButton.width : deleteConsoleButton.width) + 40
 
                                 CheckBox {
                                     property bool firstInFocusChain: false
@@ -2005,6 +2009,7 @@ DialogView {
                                 }
 
                                 Button {
+                                    id: deleteConsoleButton
                                     property bool firstInFocusChain: false
                                     property bool lastInFocusChain: index > consolesView.count + hiddenConsolesView.count - 2
                                     Material.background: visualFocus ? Material.accent : undefined
@@ -2116,8 +2121,11 @@ DialogView {
                                 text: "%1 (%2)".arg(Chiaki.settings.streamerMode ? "hidden" : modelData.mac).arg(modelData.name)
                                 height: 80
                                 width: parent ? parent.width : 0
+                                leftPadding: root.rtl ? unhideConsoleButton.width + 40 : 20
+                                rightPadding: root.rtl ? 20 : unhideConsoleButton.width + 40
 
                                 Button {
+                                    id: unhideConsoleButton
                                     property bool firstInFocusChain: false
                                     property bool lastInFocusChain: index > hiddenConsolesView.count - 2
                                     Material.background: visualFocus ? Material.accent : undefined

@@ -184,6 +184,8 @@ public:
 
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE QString uiLanguage() const;
+    // when this copy of the app was built, shown beside the version number
+    Q_INVOKABLE QString buildStamp() const;
     Q_INVOKABLE void setUiLanguage(const QString &language);
     Q_INVOKABLE void deleteHost(int index);
     Q_INVOKABLE void wakeUpHost(int index, QString nickname = QString());

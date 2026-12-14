@@ -637,7 +637,9 @@ Pane {
             }
         }
         Label {
-            text: qsTr("Version %1  ·  based on chiaki-ng (open source, AGPL-3.0)").arg(Qt.application.version)
+            // the build time tells two copies of the same version apart
+            readonly property string stamp: Chiaki.buildStamp()
+            text: qsTr("Version %1  ·  based on chiaki-ng (open source, AGPL-3.0)").arg(stamp ? Qt.application.version + " (" + stamp + ")" : Qt.application.version)
             font.pixelSize: 14
             color: consolePane.softText
         }

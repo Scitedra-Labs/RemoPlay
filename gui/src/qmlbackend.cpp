@@ -2665,6 +2665,18 @@ void QmlBackend::updatePsnHostsThread()
         chiaki_holepunch_free_device_list(&device_info_ps5);
 }
 
+#ifndef REMOPLAY_BUILD_ID
+#define REMOPLAY_BUILD_ID 0
+#endif
+
+QString QmlBackend::buildStamp() const
+{
+    const qint64 build = REMOPLAY_BUILD_ID;
+    if(build <= 0)
+        return QString();
+    return QDateTime::fromSecsSinceEpoch(build).toString(QStringLiteral("dd.MM.yyyy HH:mm"));
+}
+
 QString QmlBackend::uiLanguage() const
 {
     return QSettings("Chiaki", "RemoPlay").value("language", "he").toString();
