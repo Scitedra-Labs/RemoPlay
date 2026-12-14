@@ -692,7 +692,7 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 #endif
 	key_map = connect_info.key_map;
 	driving_mode = false;
-	key_hints_visible = connect_info.key_hints_enabled;
+	key_hints_level = connect_info.key_hints_enabled ? 1 : 0;
 	perf_stats_visible = false;
 	keyboard_scheme = connect_info.keyboard_scheme;
 	auto_driving_mode = connect_info.auto_driving_mode;
@@ -1127,12 +1127,12 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 		}
 		return;
 	}
-	// keyboard + mouse play: F1 shows and hides the floating list of keys
+	// keyboard + mouse play: F1 steps the floating list of keys: main keys, every key, hidden
 	if(mouse_stick_enabled && event->key() == Qt::Key_F1 && !key_map.contains(Qt::Key_F1))
 	{
 		if(event->type() == QEvent::Type::KeyPress && !event->isAutoRepeat())
 		{
-			key_hints_visible = !key_hints_visible;
+			key_hints_level = (key_hints_level + 1) % 3;
 			emit KeyHintsVisibleChanged();
 		}
 		return;

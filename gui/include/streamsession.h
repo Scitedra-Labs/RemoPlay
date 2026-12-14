@@ -165,6 +165,7 @@ class StreamSession : public QObject
 	Q_PROPERTY(bool drivingMode READ GetDrivingMode NOTIFY DrivingModeChanged)
 	Q_PROPERTY(bool keyboardPlay READ MouseStickEnabled CONSTANT)
 	Q_PROPERTY(bool keyHintsVisible READ GetKeyHintsVisible NOTIFY KeyHintsVisibleChanged)
+	Q_PROPERTY(bool keyHintsFull READ GetKeyHintsFull NOTIFY KeyHintsVisibleChanged)
 	Q_PROPERTY(bool perfStatsVisible READ GetPerfStatsVisible NOTIFY PerfStatsVisibleChanged)
 	Q_PROPERTY(int keyboardScheme READ GetKeyboardScheme CONSTANT)
 	Q_PROPERTY(bool cantDisplay READ GetCantDisplay NOTIFY CantDisplayChanged)
@@ -253,7 +254,8 @@ class StreamSession : public QObject
 		bool driving_mode;
 		void AddKeyboardAliases();
 		// floating list of keys shown over the stream, F1 shows and hides it
-		bool key_hints_visible;
+		// 0 = hidden, 1 = the short list of main keys, 2 = every key
+		int key_hints_level;
 		// small strip with bitrate, packet loss and dropped frames, F3 shows and hides it
 		bool perf_stats_visible;
 		int keyboard_scheme;
@@ -386,7 +388,8 @@ class StreamSession : public QObject
 		int GetFramesLost()		{ return frames_lost; }
 		bool GetMuted()	{ return muted; }
 		bool GetDrivingMode() const { return driving_mode; }
-		bool GetKeyHintsVisible() const { return key_hints_visible; }
+		bool GetKeyHintsVisible() const { return key_hints_level > 0; }
+		bool GetKeyHintsFull() const { return key_hints_level > 1; }
 		bool GetPerfStatsVisible() const { return perf_stats_visible; }
 		int GetKeyboardScheme() const { return keyboard_scheme; }
 		void SetMuted(bool enable)	{ if (enable != muted) ToggleMute(); }
