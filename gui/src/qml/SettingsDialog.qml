@@ -2512,6 +2512,26 @@ DialogView {
                             opacity: 0.7
                             text: qsTr("While playing: F1 shows or hides the list, ` switches between on foot and driving")
                         }
+                        RowLayout {
+                            spacing: 10
+                            Label {
+                                text: qsTr("Game control scheme:")
+                            }
+                            ComboBox {
+                                Layout.preferredWidth: 250
+                                focusPolicy: Qt.NoFocus
+                                model: [qsTr("Default (new GTA VI layout)"), qsTr("Classic (like GTA V)")]
+                                currentIndex: Chiaki.settings.keyboardScheme
+                                onActivated: (index) => Chiaki.settings.keyboardScheme = index
+                                Material.roundedScale: Material.SmallScale
+                            }
+                        }
+                        Label {
+                            Layout.maximumWidth: 380
+                            wrapMode: Text.WordWrap
+                            opacity: 0.7
+                            text: qsTr("Pick the scheme the game itself is set to (in the game: Settings > Control Scheme). The keys stay the same, RemoPlay presses the right controller button for that scheme. Below, every button shows what it does in the game and you can give it any key.")
+                        }
                         Repeater {
                             id: chiakiKeys
                             model: Chiaki.settings.controllerMapping
@@ -2522,7 +2542,41 @@ DialogView {
                                 Label {
                                     Layout.preferredWidth: 200
                                     horizontalAlignment: Text.AlignRight
-                                    text: modelData.buttonName
+                                    wrapMode: Text.WordWrap
+                                    textFormat: Text.StyledText
+                                    // the button, and under it what that button does in GTA VI on the chosen scheme
+                                    function action(button) {
+                                        const classic = Chiaki.settings.keyboardScheme == 1;
+                                        switch (button) {
+                                        case 1: return classic ? qsTr("run, handbrake") : qsTr("jump, handbrake");
+                                        case 2: return classic ? qsTr("melee") : qsTr("crouch, headlights");
+                                        case 4: return classic ? qsTr("jump, headlights") : qsTr("melee");
+                                        case 8: return qsTr("interact, get in or out");
+                                        case 16: return qsTr("radio, left signal");
+                                        case 32: return qsTr("detonate, partner menu");
+                                        case 64: return qsTr("phone");
+                                        case 128: return qsTr("objective, camera");
+                                        case 256: return qsTr("weapon wheel, holster");
+                                        case 512: return qsTr("cover, shoot from a vehicle");
+                                        case 1024: return classic ? qsTr("crouch, horn") : qsTr("run, horn");
+                                        case 2048: return qsTr("look behind");
+                                        case 4096: return qsTr("pause");
+                                        case 8192: return qsTr("screenshot button");
+                                        case 16384: return qsTr("map");
+                                        case 32768: return qsTr("PS button");
+                                        case 65536: return qsTr("aim, brake");
+                                        case 131072: return qsTr("shoot, accelerate");
+                                        }
+                                        if (button >= (1 << 18) && button <= (1 << 21))
+                                            return qsTr("move");
+                                        if (button >= (1 << 22) && button <= (1 << 25))
+                                            return qsTr("camera");
+                                        return "";
+                                    }
+                                    text: {
+                                        const what = action(modelData.buttonValue);
+                                        return what ? modelData.buttonName + "<br><font size=\"2\" color=\"#9aa3b8\">" + what + "</font>" : modelData.buttonName;
+                                    }
                                 }
 
                                 Button {

@@ -7658,6 +7658,13 @@ bool QmlMainWindow::handleShortcut(QKeyEvent *event)
             else
                 normalTime();
             return true;
+        case Qt::Key_F2:
+            // menu with the picture, sound and display settings; frees the mouse while it is open
+            if (session) {
+                emit menuRequested();
+                return true;
+            }
+            break;
         default:
             break;
         }

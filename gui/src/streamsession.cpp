@@ -313,6 +313,7 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	this->mouse_stick_enabled = settings->GetMouseStickEnabled();
 	this->mouse_stick_sensitivity = settings->GetMouseStickSensitivity();
 	this->key_hints_enabled = settings->GetKeyHintsEnabled();
+	this->keyboard_scheme = settings->GetKeyboardScheme();
 	this->enable_keyboard = false;
 	this->enable_dualsense = true;
 	this->enable_idr_on_fec_failure = settings->GetIDROnFECFailureEnabled();
@@ -690,6 +691,8 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	key_map = connect_info.key_map;
 	driving_mode = false;
 	key_hints_visible = connect_info.key_hints_enabled;
+	perf_stats_visible = false;
+	keyboard_scheme = connect_info.keyboard_scheme;
 	if(mouse_stick_enabled)
 		AddKeyboardAliases();
 	if (connect_info.enable_dualsense)
@@ -964,8 +967,10 @@ void StreamSession::AddKeyboardAliases()
 	// second keys GTA V players expect for the same controller button
 	add(Qt::Key_E, CHIAKI_CONTROLLER_BUTTON_PYRAMID);      // context action
 	add(Qt::Key_G, CHIAKI_CONTROLLER_BUTTON_DPAD_RIGHT);   // detonate
-	add(Qt::Key_H, CHIAKI_CONTROLLER_BUTTON_MOON);         // headlights
-	add(Qt::Key_X, CHIAKI_CONTROLLER_BUTTON_MOON);         // duck in vehicle
+	// headlights and ducking in a vehicle: Circle on the Default scheme, Square on Classic
+	const int lights_button = keyboard_scheme == 1 ? CHIAKI_CONTROLLER_BUTTON_BOX : CHIAKI_CONTROLLER_BUTTON_MOON;
+	add(Qt::Key_H, lights_button);
+	add(Qt::Key_X, lights_button);
 	add(Qt::Key_Z, CHIAKI_CONTROLLER_BUTTON_DPAD_DOWN);    // minimap
 	add(Qt::Key_V, CHIAKI_CONTROLLER_BUTTON_DPAD_DOWN);    // hold: camera options (V changes the view in GTA V)
 	add(Qt::Key_T, CHIAKI_CONTROLLER_BUTTON_DPAD_UP);      // phone
@@ -1121,6 +1126,16 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 		}
 		return;
 	}
+	// F3 shows and hides the performance strip
+	if(mouse_stick_enabled && event->key() == Qt::Key_F3 && !key_map.contains(Qt::Key_F3))
+	{
+		if(event->type() == QEvent::Type::KeyPress && !event->isAutoRepeat())
+		{
+			perf_stats_visible = !perf_stats_visible;
+			emit PerfStatsVisibleChanged();
+		}
+		return;
+	}
 	if(key_map.contains(Qt::Key(event->key())) == false)
 		return;
 
@@ -1146,6 +1161,9 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 		// Q is the radio in GTA V: in GTA VI the radio is D-pad left (/ is Q on the Hebrew layout)
 		else if((key == Qt::Key_Q || key == Qt::Key_Slash) && button == CHIAKI_CONTROLLER_BUTTON_R1)
 			button = CHIAKI_CONTROLLER_BUTTON_DPAD_LEFT;
+		// Classic scheme: Space jumps with Square on foot, but the handbrake is still Cross
+		else if(keyboard_scheme == 1 && key == Qt::Key_Space && button == CHIAKI_CONTROLLER_BUTTON_BOX)
+			button = CHIAKI_CONTROLLER_BUTTON_CROSS;
 	}
 
 	switch(button)

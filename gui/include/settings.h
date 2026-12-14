@@ -452,6 +452,10 @@ class Settings : public QObject
 		bool GetKeyHintsEnabled() const;
 		void SetKeyHintsEnabled(bool enabled);
 
+		// which control scheme the game is set to: 0 = GTA VI Default, 1 = GTA VI Classic
+		int GetKeyboardScheme() const;
+		void SetKeyboardScheme(int scheme);
+
 		bool GetDpadTouchEnabled() const;
 		void SetDpadTouchEnabled(bool enabled);
 

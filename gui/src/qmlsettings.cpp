@@ -842,6 +842,19 @@ void QmlSettings::setKeyHintsEnabled(bool enabled)
     emit keyHintsEnabledChanged();
 }
 
+int QmlSettings::keyboardScheme() const
+{
+    return settings->GetKeyboardScheme();
+}
+
+void QmlSettings::setKeyboardScheme(int scheme)
+{
+    settings->SetKeyboardScheme(scheme);
+    emit keyboardSchemeChanged();
+    // the default key of four buttons depends on the scheme
+    emit controllerMappingChanged();
+}
+
 bool QmlSettings::keyboardEnabled() const
 {
     return settings->GetKeyboardEnabled();
@@ -1990,6 +2003,7 @@ void QmlSettings::refreshAllKeys()
     emit mouseStickEnabledChanged();
     emit mouseStickSensitivityChanged();
     emit keyHintsEnabledChanged();
+    emit keyboardSchemeChanged();
     emit keyboardEnabledChanged();
     emit dpadTouchEnabledChanged();
     emit iDROnFECFailureEnabledChanged();

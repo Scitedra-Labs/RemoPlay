@@ -1024,6 +1024,15 @@ void Settings::SetKeyHintsEnabled(bool enabled)
 	settings.setValue("settings/key_hints_enabled", enabled);
 }
 
+int Settings::GetKeyboardScheme() const
+{
+	return settings.value("settings/keyboard_scheme", 0).toInt() == 1 ? 1 : 0;
+}
+void Settings::SetKeyboardScheme(int scheme)
+{
+	settings.setValue("settings/keyboard_scheme", scheme == 1 ? 1 : 0);
+}
+
 
 bool Settings::GetDpadTouchEnabled() const
 {
@@ -2465,6 +2474,16 @@ QMap<int, Qt::Key> Settings::GetControllerMapping()
 		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_Y_UP)  , Qt::Key::Key_I},
 		{static_cast<int>(ControllerButtonExt::ANALOG_STICK_RIGHT_Y_DOWN), Qt::Key::Key_K}
 	};
+
+	// The Classic scheme of GTA VI moves four actions to other buttons. The keys stay where a
+	// GTA V player expects them, so they follow the action to its Classic button.
+	if(GetKeyboardScheme() == 1)
+	{
+		result[CHIAKI_CONTROLLER_BUTTON_CROSS] = Qt::Key::Key_Shift;   // run
+		result[CHIAKI_CONTROLLER_BUTTON_BOX] = Qt::Key::Key_Space;     // jump / climb
+		result[CHIAKI_CONTROLLER_BUTTON_MOON] = Qt::Key::Key_R;        // melee
+		result[CHIAKI_CONTROLLER_BUTTON_L3] = Qt::Key::Key_Control;    // crouch
+	}
 
 	// Then fill in from settings
 	auto chiaki_buttons = result.keys();

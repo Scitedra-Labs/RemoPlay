@@ -1347,70 +1347,186 @@ Item {
         }
     }
 
-    // keyboard + mouse play: floating list of what every key does, for the current mode.
-    // F1 shows and hides it during play; Settings > Keys turns it off for good.
+    // keyboard + mouse play: floating list of what every key does, for the current mode, with the
+    // controller button each key presses. Key names come from the live key mapping, so a key that was
+    // changed in Settings shows here too. F1 shows and hides it; Settings > Keys turns it off for good.
     Rectangle {
         id: keyHints
         readonly property bool driving: Chiaki.session ? Chiaki.session.drivingMode : false
-        readonly property var footKeys: [
-            { k: "W A S D", t: qsTr("Move") },
-            { k: qsTr("Mouse"), t: qsTr("Look around / aim") },
-            { k: qsTr("Left click"), t: qsTr("Shoot") },
-            { k: qsTr("Right click"), t: qsTr("Aim; on a person: talk") },
-            { k: "Shift", t: qsTr("Run (each press is faster)") },
-            { k: "Space", t: qsTr("Jump / climb; in water: dive / surface") },
-            { k: "Ctrl", t: qsTr("Crouch; hold: rest or lean") },
-            { k: "Q", t: qsTr("Take cover; hold: quick throw") },
-            { k: "F / E", t: qsTr("Interact / get in a vehicle") },
-            { k: "R", t: qsTr("Punch / melee") },
-            { k: "Tab", t: qsTr("Holster; hold: weapon wheel") },
-            { k: "Tab + R", t: qsTr("Heal") },
-            { k: "C", t: qsTr("Look behind (hold)") },
-            { k: "B", t: qsTr("Focus") },
-            { k: "↑ / T", t: qsTr("Phone; hold: WAiNK app") },
-            { k: "↓ / Z / V", t: qsTr("Objective; hold: quick navigation, camera") },
-            { k: "←", t: qsTr("Radio; hold: radio menu") },
-            { k: "→ / G", t: qsTr("Detonate; hold: partner menu (+Q: switch character)") },
-            { k: "M", t: qsTr("Map") },
-            { k: "P / Esc", t: qsTr("Pause") },
-            { k: "Enter / Backspace", t: qsTr("Select / back (phone, menus)") },
-            { k: "Home", t: qsTr("PS button") }
+        // 0 = the game's Default scheme, 1 = its Classic scheme
+        readonly property int scheme: Chiaki.session ? Chiaki.session.keyboardScheme : 0
+        readonly property var keyNames: {
+            let names = {};
+            const mapping = Chiaki.settings.controllerMapping;
+            for (let i = 0; i < mapping.length; ++i)
+                names[mapping[i].buttonValue] = mapping[i].keyName;
+            return names;
+        }
+        // controller buttons, as the key mapping numbers them
+        readonly property int bCross: 1
+        readonly property int bCircle: 2
+        readonly property int bSquare: 4
+        readonly property int bTriangle: 8
+        readonly property int bLeft: 16
+        readonly property int bRight: 32
+        readonly property int bUp: 64
+        readonly property int bDown: 128
+        readonly property int bL1: 256
+        readonly property int bR1: 512
+        readonly property int bL3: 1024
+        readonly property int bR3: 2048
+        readonly property int bOptions: 4096
+        readonly property int bTouchpad: 16384
+        readonly property int bPS: 32768
+        // the four actions the Classic scheme moves
+        readonly property int bRun: scheme == 1 ? bCross : bL3
+        readonly property int bJump: scheme == 1 ? bSquare : bCross
+        readonly property int bCrouch: scheme == 1 ? bL3 : bCircle
+        readonly property int bMelee: scheme == 1 ? bCircle : bSquare
+        readonly property int bLights: scheme == 1 ? bSquare : bCircle
+
+        function key(button, more) {
+            const name = keyNames[button] || "";
+            if (!more)
+                return name;
+            return name ? name + " / " + more : more;
+        }
+        function moveKeys() {
+            return [keyNames[1 << 20], keyNames[1 << 19], keyNames[1 << 21], keyNames[1 << 18]].join(" ");
+        }
+        function glyph(button) {
+            switch (button) {
+            case 1: return "crs";
+            case 2: return "cir";
+            case 4: return "sqr";
+            case 8: return "tri";
+            case 16: return "left";
+            case 32: return "right";
+            case 64: return "up";
+            case 128: return "down";
+            case 256: return "L1";
+            case 512: return "R1";
+            case 1024: return "L3";
+            case 2048: return "R3";
+            case 4096: return "opt";
+            case 16384: return "pad";
+            case 32768: return "ps";
+            }
+            return "";
+        }
+        function glyphText(g) {
+            switch (g) {
+            case "tri": return "△";
+            case "cir": return "○";
+            case "crs": return "✕";
+            case "sqr": return "□";
+            case "up": return "↑";
+            case "down": return "↓";
+            case "left": return "←";
+            case "right": return "→";
+            case "sides": return "← →";
+            case "updown": return "↑ ↓";
+            case "opt": return "≡";
+            case "pad": return "Pad";
+            case "ps": return "PS";
+            }
+            return g;
+        }
+        function glyphColor(g) {
+            switch (g) {
+            case "tri": return "#3ddc97";
+            case "cir": return "#ff6b6b";
+            case "crs": return "#6ea8ff";
+            case "sqr": return "#ff8ad8";
+            }
+            return "#e8e8e8";
+        }
+
+        readonly property var footRows: [
+            { s: qsTr("Moving") },
+            { g: "LS", k: moveKeys(), t: qsTr("Move") },
+            { g: "RS", k: qsTr("Mouse"), t: qsTr("Look around / aim") },
+            { g: glyph(bRun), k: key(bRun), t: scheme == 1 ? qsTr("Run (tap quickly to sprint); swim faster") : qsTr("Run (each press is faster); swim faster") },
+            { g: glyph(bJump), k: key(bJump), t: qsTr("Jump / climb; in water: surface") },
+            { g: glyph(bCrouch), k: key(bCrouch), t: qsTr("Crouch; hold: rest or lean") },
+            { g: "R1", k: key(bR1), t: qsTr("Take cover; in water (hold): dive deeper") },
+            { g: "R3", k: key(bR3, qsTr("Middle click")), t: qsTr("Look behind (hold); yell at people") },
+            { s: qsTr("Weapons and fighting") },
+            { g: "L2", k: qsTr("Right click"), t: qsTr("Aim; lock on") },
+            { g: "R2", k: qsTr("Left click"), t: qsTr("Shoot; throw; hold: grab an enemy") },
+            { g: glyph(bMelee), k: key(bMelee), t: qsTr("Punch / kick; hold: heavy hit; takedown") },
+            { g: glyph(bJump), k: key(bJump), t: qsTr("Fist fight: hold to block, tap to dodge") },
+            { g: "L1", k: key(bL1), t: qsTr("Holster; hold: weapon wheel; pick up a weapon") },
+            { g: "sqr", k: key(bL1) + " + " + key(bSquare), t: qsTr("Heal (weapon wheel open)") },
+            { g: "R1", k: key(bR1), t: qsTr("Hold: quick throw; use an item") },
+            { g: "tri", k: key(bTriangle), t: qsTr("Quick swap weapon") },
+            { g: "left", k: key(bLeft), t: qsTr("While aiming: switch shoulder") },
+            { g: "updown", k: key(bUp) + " " + key(bDown), t: qsTr("While aiming: scope zoom") },
+            { g: "right", k: key(bRight, "G"), t: qsTr("Detonate explosives") },
+            { g: "L3+R3", k: "B", t: qsTr("Focus") },
+            { s: qsTr("Actions") },
+            { g: "tri", k: key(bTriangle, "E"), t: qsTr("Interact; get in a vehicle; quiet break-in") },
+            { g: "cir", k: key(bCircle), t: qsTr("Smash the window to break in") },
+            { g: "L2", k: qsTr("Right click"), t: qsTr("Hold on a person, then △ friendly or ○ rude") },
+            { g: "sqr", k: key(bSquare), t: qsTr("Hold: push a vehicle harder; empty a trunk") },
+            { s: qsTr("Phone, map and menus") },
+            { g: "up", k: key(bUp, "T"), t: qsTr("Phone; hold: WAiNK app") },
+            { g: "down", k: key(bDown, "Z / V"), t: qsTr("Objective; hold: quick navigation, camera") },
+            { g: "left", k: key(bLeft), t: qsTr("Radio; hold: radio menu") },
+            { g: "right", k: key(bRight), t: qsTr("Hold: partner menu; with R1: switch character") },
+            { g: "pad", k: key(bTouchpad), t: qsTr("Map") },
+            { g: "opt", k: key(bOptions, "Esc"), t: qsTr("Pause") },
+            { g: "crs", k: "Enter", t: qsTr("Select (phone, menus)") },
+            { g: "cir", k: "Backspace", t: qsTr("Back (phone, menus)") },
+            { g: "ps", k: key(bPS), t: qsTr("PS button") },
+            { s: qsTr("Parachute") },
+            { g: "crs", k: key(bCross), t: qsTr("Open the parachute") },
+            { g: "L2", k: qsTr("Right click") + " / " + qsTr("Left click"), t: qsTr("Brake left / right") },
+            { g: "tri", k: key(bTriangle), t: qsTr("Detach") }
         ]
-        readonly property var driveKeys: [
-            { k: "W / S", t: qsTr("Accelerate / brake and reverse") },
-            { k: "A / D", t: qsTr("Steer") },
-            { k: "Space", t: qsTr("Handbrake; bicycle: sprint") },
-            { k: qsTr("Left click"), t: qsTr("Shoot from the vehicle") },
-            { k: "E / Shift", t: qsTr("Horn / nitrous; plane: landing gear") },
-            { k: "H", t: qsTr("Headlights") },
-            { k: "X", t: qsTr("Duck (hold)") },
-            { k: "Q", t: qsTr("Radio; hold: radio and vehicle menu") },
-            { k: "← / →", t: qsTr("Turn signals") },
-            { k: "R", t: qsTr("Door kick / kick from a bike") },
-            { k: "F", t: qsTr("Get out (twice: leave the engine on)") },
-            { k: "C", t: qsTr("Look behind (hold)") },
-            { k: "V / ↓", t: qsTr("Hold: camera, auto drive") },
-            { k: "↑ / T", t: qsTr("Phone") },
-            { k: "M", t: qsTr("Map") },
-            { k: "P / Esc", t: qsTr("Pause") },
-            { k: "8 5 4 6", t: qsTr("Aircraft: nose down / up, roll left / right") },
-            { k: "R / Ctrl", t: qsTr("Aircraft: turn left / right") },
-            { k: "Ctrl", t: qsTr("Bicycle: bunny hop") }
+        readonly property var driveRows: [
+            { s: qsTr("Driving") },
+            { g: "R2", k: keyNames[1 << 20], t: qsTr("Accelerate; bicycle: pedal") },
+            { g: "L2", k: key(1 << 21, qsTr("Right click")), t: qsTr("Brake and reverse") },
+            { g: "LS", k: keyNames[1 << 19] + " " + keyNames[1 << 18], t: qsTr("Steer") },
+            { g: "crs", k: scheme == 1 ? "Space" : key(bCross), t: qsTr("Handbrake; boat: sharper turn") },
+            { g: "L3", k: scheme == 1 ? "E" : key(bL3, "E"), t: qsTr("Horn / nitrous; police car: siren") },
+            { g: glyph(bLights), k: "H / X", t: qsTr("Headlights; hold: duck") },
+            { g: "R1", k: qsTr("Left click"), t: qsTr("Shoot from the vehicle") },
+            { g: "L1", k: key(bL1), t: qsTr("Holster; hold: choose a weapon") },
+            { g: glyph(bMelee), k: key(bMelee), t: qsTr("Door kick; kick from a bike") },
+            { g: "tri", k: key(bTriangle), t: qsTr("Get out (twice: leave the engine on)") },
+            { g: "R3", k: key(bR3, qsTr("Middle click")), t: qsTr("Look behind (hold); shout at drivers") },
+            { g: "left", k: key(bLeft, "Q"), t: qsTr("Radio; hold: radio and vehicle menu") },
+            { g: "sides", k: key(bLeft) + " " + key(bRight), t: qsTr("Turn signals") },
+            { g: "down", k: key(bDown, "V"), t: qsTr("Hold: camera, auto drive") },
+            { g: "up", k: key(bUp, "T"), t: qsTr("Phone") },
+            { g: "pad", k: key(bTouchpad), t: qsTr("Map") },
+            { g: "opt", k: key(bOptions, "Esc"), t: qsTr("Pause") },
+            { s: qsTr("Planes and helicopters") },
+            { g: "R2", k: keyNames[1 << 20] + " / " + keyNames[1 << 21], t: qsTr("Engine up / down; helicopter: climb / descend") },
+            { g: "LS", k: "8 5 4 6", t: qsTr("Nose down / up, roll left / right") },
+            { g: "sqr", k: key(bSquare) + " / " + key(bCircle), t: qsTr("Turn left / right") },
+            { g: "L3", k: scheme == 1 ? "E" : key(bL3, "E"), t: qsTr("Landing gear") },
+            { s: qsTr("Bicycle") },
+            { g: "crs", k: scheme == 1 ? "Space" : key(bCross), t: qsTr("Sprint") },
+            { g: glyph(bLights), k: scheme == 1 ? "H" : key(bCircle), t: qsTr("Bunny hop") }
         ]
+
         visible: !!Chiaki.session && Chiaki.session.keyboardPlay && Chiaki.session.keyHintsVisible
         anchors {
             right: parent.right
             verticalCenter: parent.verticalCenter
             rightMargin: 14
         }
-        width: 330
+        width: 400
         height: keyHintsColumn.implicitHeight + 20
         radius: 14
-        color: "#b3101218"
+        color: "#c0101218"
         border.width: 1
         border.color: "#55ffffff"
         transformOrigin: Item.Right
-        scale: Math.min(1, parent.height / (height + 40))
+        scale: Math.min(1, parent.height / (height + 30))
 
         Column {
             id: keyHintsColumn
@@ -1420,50 +1536,125 @@ Item {
                 top: parent.top
                 margins: 10
             }
-            spacing: 3
+            spacing: 2
 
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: keyHints.driving ? qsTr("Driving mode") : qsTr("On foot mode")
+                text: (keyHints.driving ? qsTr("Driving mode") : qsTr("On foot mode")) + "  ·  "
+                    + (keyHints.scheme == 1 ? qsTr("Classic scheme") : qsTr("Default scheme"))
                 color: Material.accent
-                font.pixelSize: 16
+                font.pixelSize: 15
                 font.bold: true
             }
 
-            Label {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: qsTr("` switches between on foot and driving  ·  F1 hides this list")
-                color: "#c8ffffff"
-                font.pixelSize: 12
-            }
-
             Repeater {
-                model: keyHints.driving ? keyHints.driveKeys : keyHints.footKeys
-                Row {
+                model: keyHints.driving ? keyHints.driveRows : keyHints.footRows
+                Item {
                     width: keyHintsColumn.width
-                    spacing: 8
-                    layoutDirection: root.rtl ? Qt.RightToLeft : Qt.LeftToRight
+                    height: modelData.s ? 20 : Math.max(17, hintText.implicitHeight)
+
                     Label {
-                        width: 104
-                        horizontalAlignment: root.rtl ? Text.AlignLeft : Text.AlignRight
-                        text: modelData.k
-                        color: "#ffd166"
-                        font.pixelSize: 13
-                        font.bold: true
-                        elide: Text.ElideRight
-                    }
-                    Label {
-                        width: parent.width - 112
+                        visible: !!modelData.s
+                        anchors.fill: parent
                         horizontalAlignment: root.rtl ? Text.AlignRight : Text.AlignLeft
-                        text: modelData.t
-                        color: "white"
-                        font.pixelSize: 13
-                        wrapMode: Text.WordWrap
+                        verticalAlignment: Text.AlignBottom
+                        text: modelData.s || ""
+                        color: Material.accent
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+
+                    Row {
+                        visible: !modelData.s
+                        anchors.fill: parent
+                        spacing: 6
+                        layoutDirection: root.rtl ? Qt.RightToLeft : Qt.LeftToRight
+
+                        // the controller button this key presses
+                        Item {
+                            width: 50
+                            height: 17
+                            Rectangle {
+                                readonly property bool face: ["tri", "cir", "crs", "sqr"].indexOf(modelData.g) >= 0
+                                anchors.centerIn: parent
+                                height: 16
+                                width: face ? 16 : Math.max(24, glyphLabel.implicitWidth + 8)
+                                radius: face ? 8 : 4
+                                color: "#262a36"
+                                border.width: 1
+                                border.color: keyHints.glyphColor(modelData.g || "")
+                                Label {
+                                    id: glyphLabel
+                                    anchors.centerIn: parent
+                                    text: keyHints.glyphText(modelData.g || "")
+                                    color: keyHints.glyphColor(modelData.g || "")
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
+                        }
+                        Label {
+                            width: 96
+                            horizontalAlignment: Text.AlignHCenter
+                            text: modelData.k || ""
+                            color: "#ffd166"
+                            font.pixelSize: 12
+                            font.bold: true
+                            elide: Text.ElideRight
+                        }
+                        Label {
+                            id: hintText
+                            width: parent.width - 50 - 96 - 12
+                            horizontalAlignment: root.rtl ? Text.AlignRight : Text.AlignLeft
+                            text: modelData.t || ""
+                            color: "white"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
                     }
                 }
+            }
+
+            Label {
+                width: parent.width
+                topPadding: 4
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: qsTr("`  on foot / driving   ·   F1  this list   ·   F2  menu and settings   ·   F3  performance   ·   F11  full screen")
+                color: "#c8ffffff"
+                font.pixelSize: 11
+            }
+        }
+    }
+
+    // F3: bitrate, packet loss and dropped frames of the stream
+    Rectangle {
+        visible: !!Chiaki.session && Chiaki.session.perfStatsVisible
+        anchors {
+            left: parent.left
+            top: parent.top
+            margins: 12
+        }
+        width: perfLabel.implicitWidth + 24
+        height: perfLabel.implicitHeight + 12
+        radius: height / 2
+        color: "#c0101218"
+        border.width: 1
+        border.color: "#55ffffff"
+
+        Label {
+            id: perfLabel
+            anchors.centerIn: parent
+            color: "white"
+            font.pixelSize: 14
+            text: {
+                if (!parent.visible || !Chiaki.session)
+                    return "";
+                const loss = isFinite(Chiaki.session.averagePacketLoss) ? Chiaki.session.averagePacketLoss * 100 : 0;
+                return qsTr("%1 Mbps").arg(Chiaki.session.measuredBitrate.toFixed(1)) + "   ·   "
+                    + qsTr("%1% packet loss").arg(loss.toFixed(1)) + "   ·   "
+                    + qsTr("%1 dropped frames").arg(Chiaki.window.droppedFrames);
             }
         }
     }
