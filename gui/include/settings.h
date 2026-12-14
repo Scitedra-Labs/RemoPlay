@@ -449,6 +449,9 @@ class Settings : public QObject
 		float GetMouseStickSensitivity() const;
 		void SetMouseStickSensitivity(float sensitivity);
 
+		bool GetKeyHintsEnabled() const;
+		void SetKeyHintsEnabled(bool enabled);
+
 		bool GetDpadTouchEnabled() const;
 		void SetDpadTouchEnabled(bool enabled);
 

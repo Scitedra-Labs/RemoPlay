@@ -2497,6 +2497,21 @@ DialogView {
                             opacity: 0.7
                             text: qsTr("Left click: R2, right click: L2, middle click: R3")
                         }
+                        CheckBox {
+                            text: qsTr("Show the list of keys while playing")
+                            checked: Chiaki.settings.keyHintsEnabled
+                            onToggled: Chiaki.settings.keyHintsEnabled = checked
+                            enabled: Chiaki.settings.mouseStickEnabled
+                            Layout.alignment: Qt.AlignRight
+                            focusPolicy: Qt.NoFocus
+                            Material.roundedScale: Material.SmallScale
+                        }
+                        Label {
+                            Layout.maximumWidth: 260
+                            wrapMode: Text.WordWrap
+                            opacity: 0.7
+                            text: qsTr("While playing: F1 shows or hides the list, ` switches between on foot and driving")
+                        }
                         Repeater {
                             id: chiakiKeys
                             model: Chiaki.settings.controllerMapping

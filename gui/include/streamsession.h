@@ -97,6 +97,7 @@ class SdeckHapticsWorker;
 		bool mouse_touch_enabled;
 		bool mouse_stick_enabled;
 		float mouse_stick_sensitivity;
+		bool key_hints_enabled;
 		bool enable_dualsense;
 		bool auto_regist;
 		float haptic_override;
@@ -160,6 +161,8 @@ class StreamSession : public QObject
 	Q_PROPERTY(double averagePacketLoss READ GetAveragePacketLoss NOTIFY AveragePacketLossChanged)
 	Q_PROPERTY(bool muted READ GetMuted WRITE SetMuted NOTIFY MutedChanged)
 	Q_PROPERTY(bool drivingMode READ GetDrivingMode NOTIFY DrivingModeChanged)
+	Q_PROPERTY(bool keyboardPlay READ MouseStickEnabled CONSTANT)
+	Q_PROPERTY(bool keyHintsVisible READ GetKeyHintsVisible NOTIFY KeyHintsVisibleChanged)
 	Q_PROPERTY(bool cantDisplay READ GetCantDisplay NOTIFY CantDisplayChanged)
 	Q_PROPERTY(int framesLost READ GetFramesLost NOTIFY FramesLostChanged)
 
@@ -245,6 +248,8 @@ class StreamSession : public QObject
 		// keyboard + mouse play: in a vehicle forward/back are the triggers instead of the stick
 		bool driving_mode;
 		void AddKeyboardAliases();
+		// floating list of keys shown over the stream, F1 shows and hides it
+		bool key_hints_visible;
 		bool dpad_regular;
 		bool dpad_regular_touch_switched;
 		uint dpad_touch_shortcut1;
@@ -370,6 +375,7 @@ class StreamSession : public QObject
 		int GetFramesLost()		{ return frames_lost; }
 		bool GetMuted()	{ return muted; }
 		bool GetDrivingMode() const { return driving_mode; }
+		bool GetKeyHintsVisible() const { return key_hints_visible; }
 		void SetMuted(bool enable)	{ if (enable != muted) ToggleMute(); }
 		void SetAudioVolume(int volume) { audio_volume = volume; }
 		bool GetCantDisplay()	{ return cant_display; }
@@ -417,6 +423,7 @@ class StreamSession : public QObject
 		void FramesLostChanged();
 		void MutedChanged();
 		void DrivingModeChanged();
+		void KeyHintsVisibleChanged();
 		void CantDisplayChanged(bool cant_display);
 		void FecFailure();
 

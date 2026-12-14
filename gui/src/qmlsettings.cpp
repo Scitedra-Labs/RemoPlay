@@ -831,6 +831,17 @@ void QmlSettings::setMouseStickSensitivity(float sensitivity)
     emit mouseStickSensitivityChanged();
 }
 
+bool QmlSettings::keyHintsEnabled() const
+{
+    return settings->GetKeyHintsEnabled();
+}
+
+void QmlSettings::setKeyHintsEnabled(bool enabled)
+{
+    settings->SetKeyHintsEnabled(enabled);
+    emit keyHintsEnabledChanged();
+}
+
 bool QmlSettings::keyboardEnabled() const
 {
     return settings->GetKeyboardEnabled();
@@ -1978,6 +1989,7 @@ void QmlSettings::refreshAllKeys()
     emit mouseTouchEnabledChanged();
     emit mouseStickEnabledChanged();
     emit mouseStickSensitivityChanged();
+    emit keyHintsEnabledChanged();
     emit keyboardEnabledChanged();
     emit dpadTouchEnabledChanged();
     emit iDROnFECFailureEnabledChanged();

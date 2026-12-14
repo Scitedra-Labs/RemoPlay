@@ -83,6 +83,7 @@ class QmlSettings : public QObject
     Q_PROPERTY(bool mouseTouchEnabled READ mouseTouchEnabled WRITE setMouseTouchEnabled NOTIFY mouseTouchEnabledChanged)
     Q_PROPERTY(bool mouseStickEnabled READ mouseStickEnabled WRITE setMouseStickEnabled NOTIFY mouseStickEnabledChanged)
     Q_PROPERTY(float mouseStickSensitivity READ mouseStickSensitivity WRITE setMouseStickSensitivity NOTIFY mouseStickSensitivityChanged)
+    Q_PROPERTY(bool keyHintsEnabled READ keyHintsEnabled WRITE setKeyHintsEnabled NOTIFY keyHintsEnabledChanged)
     Q_PROPERTY(bool keyboardEnabled READ keyboardEnabled WRITE setKeyboardEnabled NOTIFY keyboardEnabledChanged)
     Q_PROPERTY(bool dpadTouchEnabled READ dpadTouchEnabled WRITE setDpadTouchEnabled NOTIFY dpadTouchEnabledChanged)
     Q_PROPERTY(bool iDROnFECFailureEnabled READ iDROnFECFailureEnabled WRITE setIDROnFECFailureEnabled NOTIFY iDROnFECFailureEnabledChanged)
@@ -555,6 +556,9 @@ public:
     float mouseStickSensitivity() const;
     void setMouseStickSensitivity(float sensitivity);
 
+    bool keyHintsEnabled() const;
+    void setKeyHintsEnabled(bool enabled);
+
     bool keyboardEnabled() const;
     void setKeyboardEnabled(bool enabled);
 
@@ -691,6 +695,7 @@ signals:
     void mouseTouchEnabledChanged();
     void mouseStickEnabledChanged();
     void mouseStickSensitivityChanged();
+    void keyHintsEnabledChanged();
     void keyboardEnabledChanged();
     void dpadTouchEnabledChanged();
     void dpadTouchIncrementChanged();

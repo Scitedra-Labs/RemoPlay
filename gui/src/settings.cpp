@@ -998,7 +998,8 @@ void Settings::SetMouseTouchEnabled(bool enabled)
 
 bool Settings::GetMouseStickEnabled() const
 {
-	return settings.value("settings/mouse_stick_enabled", false).toBool();
+	// on by default: RemoPlay is set up for keyboard and mouse play out of the box
+	return settings.value("settings/mouse_stick_enabled", true).toBool();
 }
 void Settings::SetMouseStickEnabled(bool enabled)
 {
@@ -1012,6 +1013,15 @@ float Settings::GetMouseStickSensitivity() const
 void Settings::SetMouseStickSensitivity(float sensitivity)
 {
 	settings.setValue("settings/mouse_stick_sensitivity", qBound(0.1f, sensitivity, 5.0f));
+}
+
+bool Settings::GetKeyHintsEnabled() const
+{
+	return settings.value("settings/key_hints_enabled", true).toBool();
+}
+void Settings::SetKeyHintsEnabled(bool enabled)
+{
+	settings.setValue("settings/key_hints_enabled", enabled);
 }
 
 

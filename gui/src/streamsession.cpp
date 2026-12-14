@@ -312,6 +312,7 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	this->mouse_touch_enabled = settings->GetMouseTouchEnabled();
 	this->mouse_stick_enabled = settings->GetMouseStickEnabled();
 	this->mouse_stick_sensitivity = settings->GetMouseStickSensitivity();
+	this->key_hints_enabled = settings->GetKeyHintsEnabled();
 	this->enable_keyboard = false;
 	this->enable_dualsense = true;
 	this->enable_idr_on_fec_failure = settings->GetIDROnFECFailureEnabled();
@@ -688,6 +689,7 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 #endif
 	key_map = connect_info.key_map;
 	driving_mode = false;
+	key_hints_visible = connect_info.key_hints_enabled;
 	if(mouse_stick_enabled)
 		AddKeyboardAliases();
 	if (connect_info.enable_dualsense)
@@ -965,6 +967,19 @@ void StreamSession::AddKeyboardAliases()
 	add(Qt::Key_H, CHIAKI_CONTROLLER_BUTTON_MOON);         // headlights
 	add(Qt::Key_X, CHIAKI_CONTROLLER_BUTTON_MOON);         // duck in vehicle
 	add(Qt::Key_Z, CHIAKI_CONTROLLER_BUTTON_DPAD_DOWN);    // minimap
+	add(Qt::Key_V, CHIAKI_CONTROLLER_BUTTON_DPAD_DOWN);    // hold: camera options (V changes the view in GTA V)
+	add(Qt::Key_T, CHIAKI_CONTROLLER_BUTTON_DPAD_UP);      // phone
+	add(Qt::Key_Return, CHIAKI_CONTROLLER_BUTTON_CROSS);   // select in the phone and in menus
+	add(Qt::Key_Enter, CHIAKI_CONTROLLER_BUTTON_CROSS);
+	add(Qt::Key_Backspace, CHIAKI_CONTROLLER_BUTTON_MOON); // back in the phone and in menus
+	// Focus is both sticks clicked together
+	add(Qt::Key_B, CHIAKI_CONTROLLER_BUTTON_L3 | CHIAKI_CONTROLLER_BUTTON_R3);
+	// aircraft pitch and roll on 8 / 5 / 4 / 6 like the number pad in GTA V: these always move the
+	// left stick, also in driving mode where W and S are the throttle
+	add(Qt::Key_8, static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_UP));
+	add(Qt::Key_5, static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_DOWN));
+	add(Qt::Key_4, static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_DOWN));
+	add(Qt::Key_6, static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_X_UP));
 	add(Qt::Key_Escape, CHIAKI_CONTROLLER_BUTTON_OPTIONS); // pause
 	// the physical Control key on a Mac keyboard arrives as Meta
 	if(key_map.contains(Qt::Key_Control))
@@ -1088,10 +1103,21 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 			// let go of everything the previous mode may still be holding
 			keyboard_state.l2_state = 0;
 			keyboard_state.r2_state = 0;
+			keyboard_state.left_x = 0;
 			keyboard_state.left_y = 0;
-			keyboard_state.buttons &= ~CHIAKI_CONTROLLER_BUTTON_R1;
+			keyboard_state.buttons = 0;
 			SendFeedbackState();
 			emit DrivingModeChanged();
+		}
+		return;
+	}
+	// keyboard + mouse play: F1 shows and hides the floating list of keys
+	if(mouse_stick_enabled && event->key() == Qt::Key_F1 && !key_map.contains(Qt::Key_F1))
+	{
+		if(event->type() == QEvent::Type::KeyPress && !event->isAutoRepeat())
+		{
+			key_hints_visible = !key_hints_visible;
+			emit KeyHintsVisibleChanged();
 		}
 		return;
 	}
@@ -1106,11 +1132,20 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 
 	if(mouse_stick_enabled && driving_mode)
 	{
+		const int key = event->key();
+		// 8 and 5 stay on the left stick: they are the aircraft pitch keys
+		const bool pitch_key = key == Qt::Key_8 || key == Qt::Key_5;
 		// in a vehicle forward is accelerate (R2) and back is brake / reverse (L2), like W and S in GTA V
-		if(button == static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_UP))
+		if(!pitch_key && button == static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_UP))
 			button = CHIAKI_CONTROLLER_ANALOG_BUTTON_R2;
-		else if(button == static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_DOWN))
+		else if(!pitch_key && button == static_cast<int>(ControllerButtonExt::ANALOG_STICK_LEFT_Y_DOWN))
 			button = CHIAKI_CONTROLLER_ANALOG_BUTTON_L2;
+		// E is the horn in GTA V: in GTA VI the horn and the nitrous are L3 (0x05E7 is E on the Hebrew layout)
+		else if((key == Qt::Key_E || key == 0x05E7) && button == CHIAKI_CONTROLLER_BUTTON_PYRAMID)
+			button = CHIAKI_CONTROLLER_BUTTON_L3;
+		// Q is the radio in GTA V: in GTA VI the radio is D-pad left (/ is Q on the Hebrew layout)
+		else if((key == Qt::Key_Q || key == Qt::Key_Slash) && button == CHIAKI_CONTROLLER_BUTTON_R1)
+			button = CHIAKI_CONTROLLER_BUTTON_DPAD_LEFT;
 	}
 
 	switch(button)

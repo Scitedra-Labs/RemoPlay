@@ -1346,4 +1346,125 @@ Item {
             drivingModeTimer.restart();
         }
     }
+
+    // keyboard + mouse play: floating list of what every key does, for the current mode.
+    // F1 shows and hides it during play; Settings > Keys turns it off for good.
+    Rectangle {
+        id: keyHints
+        readonly property bool driving: Chiaki.session ? Chiaki.session.drivingMode : false
+        readonly property var footKeys: [
+            { k: "W A S D", t: qsTr("Move") },
+            { k: qsTr("Mouse"), t: qsTr("Look around / aim") },
+            { k: qsTr("Left click"), t: qsTr("Shoot") },
+            { k: qsTr("Right click"), t: qsTr("Aim; on a person: talk") },
+            { k: "Shift", t: qsTr("Run (each press is faster)") },
+            { k: "Space", t: qsTr("Jump / climb; in water: dive / surface") },
+            { k: "Ctrl", t: qsTr("Crouch; hold: rest or lean") },
+            { k: "Q", t: qsTr("Take cover; hold: quick throw") },
+            { k: "F / E", t: qsTr("Interact / get in a vehicle") },
+            { k: "R", t: qsTr("Punch / melee") },
+            { k: "Tab", t: qsTr("Holster; hold: weapon wheel") },
+            { k: "Tab + R", t: qsTr("Heal") },
+            { k: "C", t: qsTr("Look behind (hold)") },
+            { k: "B", t: qsTr("Focus") },
+            { k: "↑ / T", t: qsTr("Phone; hold: WAiNK app") },
+            { k: "↓ / Z / V", t: qsTr("Objective; hold: quick navigation, camera") },
+            { k: "←", t: qsTr("Radio; hold: radio menu") },
+            { k: "→ / G", t: qsTr("Detonate; hold: partner menu (+Q: switch character)") },
+            { k: "M", t: qsTr("Map") },
+            { k: "P / Esc", t: qsTr("Pause") },
+            { k: "Enter / Backspace", t: qsTr("Select / back (phone, menus)") },
+            { k: "Home", t: qsTr("PS button") }
+        ]
+        readonly property var driveKeys: [
+            { k: "W / S", t: qsTr("Accelerate / brake and reverse") },
+            { k: "A / D", t: qsTr("Steer") },
+            { k: "Space", t: qsTr("Handbrake; bicycle: sprint") },
+            { k: qsTr("Left click"), t: qsTr("Shoot from the vehicle") },
+            { k: "E / Shift", t: qsTr("Horn / nitrous; plane: landing gear") },
+            { k: "H", t: qsTr("Headlights") },
+            { k: "X", t: qsTr("Duck (hold)") },
+            { k: "Q", t: qsTr("Radio; hold: radio and vehicle menu") },
+            { k: "← / →", t: qsTr("Turn signals") },
+            { k: "R", t: qsTr("Door kick / kick from a bike") },
+            { k: "F", t: qsTr("Get out (twice: leave the engine on)") },
+            { k: "C", t: qsTr("Look behind (hold)") },
+            { k: "V / ↓", t: qsTr("Hold: camera, auto drive") },
+            { k: "↑ / T", t: qsTr("Phone") },
+            { k: "M", t: qsTr("Map") },
+            { k: "P / Esc", t: qsTr("Pause") },
+            { k: "8 5 4 6", t: qsTr("Aircraft: nose down / up, roll left / right") },
+            { k: "R / Ctrl", t: qsTr("Aircraft: turn left / right") },
+            { k: "Ctrl", t: qsTr("Bicycle: bunny hop") }
+        ]
+        visible: !!Chiaki.session && Chiaki.session.keyboardPlay && Chiaki.session.keyHintsVisible
+        anchors {
+            right: parent.right
+            verticalCenter: parent.verticalCenter
+            rightMargin: 14
+        }
+        width: 330
+        height: keyHintsColumn.implicitHeight + 20
+        radius: 14
+        color: "#b3101218"
+        border.width: 1
+        border.color: "#55ffffff"
+        transformOrigin: Item.Right
+        scale: Math.min(1, parent.height / (height + 40))
+
+        Column {
+            id: keyHintsColumn
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: parent.top
+                margins: 10
+            }
+            spacing: 3
+
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: keyHints.driving ? qsTr("Driving mode") : qsTr("On foot mode")
+                color: Material.accent
+                font.pixelSize: 16
+                font.bold: true
+            }
+
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: qsTr("` switches between on foot and driving  ·  F1 hides this list")
+                color: "#c8ffffff"
+                font.pixelSize: 12
+            }
+
+            Repeater {
+                model: keyHints.driving ? keyHints.driveKeys : keyHints.footKeys
+                Row {
+                    width: keyHintsColumn.width
+                    spacing: 8
+                    layoutDirection: root.rtl ? Qt.RightToLeft : Qt.LeftToRight
+                    Label {
+                        width: 104
+                        horizontalAlignment: root.rtl ? Text.AlignLeft : Text.AlignRight
+                        text: modelData.k
+                        color: "#ffd166"
+                        font.pixelSize: 13
+                        font.bold: true
+                        elide: Text.ElideRight
+                    }
+                    Label {
+                        width: parent.width - 112
+                        horizontalAlignment: root.rtl ? Text.AlignRight : Text.AlignLeft
+                        text: modelData.t
+                        color: "white"
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+        }
+    }
 }
