@@ -37,32 +37,69 @@ Updater::Updater(QObject *parent)
 {
 }
 
-void Updater::Check()
+void Updater::SetState(int new_state)
+{
+	state = new_state;
+	emit StateChanged();
+}
+
+void Updater::Check(bool manual)
 {
 #ifdef UPDATE_VERSION_FILE
 	const qint64 own_build = REMOPLAY_BUILD_ID;
-	if(own_build <= 0 || busy)
+	// a download that is running or finished is further along than a new check
+	if(busy || state == Downloading || state == Ready)
 		return;
+	if(own_build <= 0)
+	{
+		if(manual)
+		{
+			SetState(Error);
+			emit Failed(tr("This copy of the app has no build number, so it cannot be compared with the published one"));
+		}
+		return;
+	}
+	if(manual)
+		SetState(Checking);
 	QNetworkRequest request(QUrl(QStringLiteral(UPDATE_BASE_URL UPDATE_VERSION_FILE)));
 	request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 	request.setTransferTimeout(15000);
 	QNetworkReply *reply = network->get(request);
-	connect(reply, &QNetworkReply::finished, this, [this, reply, own_build]() {
+	connect(reply, &QNetworkReply::finished, this, [this, reply, own_build, manual]() {
 		reply->deleteLater();
 		if(reply->error() != QNetworkReply::NoError)
-			return; // offline or nothing published yet, just try again on the next start
+		{
+			// offline or nothing published yet: the automatic check just tries again on the next start
+			if(manual)
+			{
+				SetState(Error);
+				emit Failed(tr("Could not check for updates. Is the computer online?"));
+			}
+			return;
+		}
 		const QJsonObject obj = QJsonDocument::fromJson(reply->readAll()).object();
 		const qint64 remote_build = obj.value(QStringLiteral("build")).toVariant().toLongLong();
 		if(remote_build > own_build)
+		{
+			SetState(UpdateAvailable);
 			emit Available();
+		}
+		else if(manual)
+			SetState(UpToDate);
 	});
+#else
+	if(manual)
+	{
+		SetState(Error);
+		emit Failed(tr("Updates are not available on this system"));
+	}
 #endif
 }
 
 void Updater::Install()
 {
 #ifdef UPDATE_ASSET_FILE
-	if(busy)
+	if(busy || state == Ready)
 		return;
 	const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
 	const QString path = QDir(dir).filePath(QStringLiteral(UPDATE_ASSET_FILE));
@@ -72,10 +109,13 @@ void Updater::Install()
 	{
 		download_file->deleteLater();
 		download_file = nullptr;
+		SetState(Error);
 		emit Failed(tr("Could not save the update file"));
 		return;
 	}
 	busy = true;
+	percent = 0;
+	SetState(Downloading);
 	QNetworkRequest request(QUrl(QStringLiteral(UPDATE_BASE_URL UPDATE_ASSET_FILE)));
 	request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 	download = network->get(request);
@@ -84,8 +124,14 @@ void Updater::Install()
 			download_file->write(download->readAll());
 	});
 	connect(download, &QNetworkReply::downloadProgress, this, [this](qint64 received, qint64 total) {
-		if(total > 0)
-			emit Progress((int)(received * 100 / total));
+		if(total <= 0)
+			return;
+		const int now = (int)(received * 100 / total);
+		if(now == percent)
+			return;
+		percent = now;
+		emit Progress(percent);
+		emit StateChanged();
 	});
 	connect(download, &QNetworkReply::finished, this, [this, path]() {
 		download_file->write(download->readAll());
@@ -100,17 +146,31 @@ void Updater::Install()
 		if(!ok)
 		{
 			QFile::remove(path);
+			SetState(Error);
 			emit Failed(tr("Downloading the update failed"));
 			return;
 		}
-		if(RunInstaller(path))
-			emit QuitRequested();
-		else
-			emit Failed(tr("Could not start the update"));
+		// the new files are on the disk; they go in when the app restarts
+		ready_path = path;
+		SetState(Ready);
 	});
 #else
+	SetState(Error);
 	emit Failed(tr("Updates are not available on this system"));
 #endif
+}
+
+void Updater::Restart()
+{
+	if(state != Ready || ready_path.isEmpty())
+		return;
+	if(RunInstaller(ready_path))
+		emit QuitRequested();
+	else
+	{
+		SetState(Error);
+		emit Failed(tr("Could not start the update"));
+	}
 }
 
 bool Updater::RunInstaller(const QString &path)

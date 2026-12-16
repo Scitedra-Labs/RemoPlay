@@ -80,6 +80,9 @@ class QmlBackend : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QmlMainWindow* window READ qmlWindow CONSTANT)
+    // in-app update: 0 idle, 1 checking, 2 up to date, 3 available, 4 downloading, 5 ready to restart, 6 failed
+    Q_PROPERTY(int updateState READ updateState NOTIFY updateStateChanged)
+    Q_PROPERTY(int updatePercent READ updatePercent NOTIFY updateStateChanged)
     Q_PROPERTY(QmlSettings* settings READ qmlSettings CONSTANT)
     Q_PROPERTY(StreamSession* session READ qmlSession NOTIFY sessionChanged)
     Q_PROPERTY(QList<QmlController*> controllers READ qmlControllers NOTIFY controllersChanged)
@@ -183,6 +186,10 @@ public:
     void enableZeroCopy()  { disable_zero_copy = false; };
 
     Q_INVOKABLE void installUpdate();
+    Q_INVOKABLE void checkForUpdate();
+    Q_INVOKABLE void restartForUpdate();
+    int updateState() const;
+    int updatePercent() const;
     Q_INVOKABLE QString uiLanguage() const;
     // when this copy of the app was built, shown beside the version number
     Q_INVOKABLE QString buildStamp() const;
@@ -250,6 +257,7 @@ signals:
 
     void error(const QString &title, const QString &text);
     void updateAvailable();
+    void updateStateChanged();
     void updateProgress(int percent);
     void sessionError(const QString &title, const QString &text);
     void sessionPinDialogRequested();

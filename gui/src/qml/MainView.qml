@@ -610,6 +610,37 @@ Pane {
             }
         }
         Item { Layout.fillWidth: true }
+        // update: check, download while the app keeps running, then restart to swap the files
+        Button {
+            readonly property int updateState: Chiaki.updateState
+            readonly property bool wantsAttention: updateState == 3 || updateState == 5
+            Layout.preferredHeight: 44
+            font.pixelSize: 16
+            focusPolicy: Qt.NoFocus
+            flat: !wantsAttention
+            enabled: updateState != 1 && updateState != 4
+            Material.background: wantsAttention ? Material.accent : "transparent"
+            Material.foreground: wantsAttention ? "#101218" : "#ffffff"
+            Material.roundedScale: Material.FullScale
+            text: {
+                switch (updateState) {
+                case 1: return qsTr("Checking for updates...");
+                case 2: return qsTr("RemoPlay is up to date");
+                case 3: return qsTr("Update available: download");
+                case 4: return qsTr("Downloading the update: %1%").arg(Chiaki.updatePercent);
+                case 5: return qsTr("Restart to finish the update");
+                }
+                return qsTr("Check for updates");
+            }
+            onClicked: {
+                if (updateState == 3)
+                    Chiaki.installUpdate();
+                else if (updateState == 5)
+                    Chiaki.restartForUpdate();
+                else
+                    Chiaki.checkForUpdate();
+            }
+        }
         Button {
             Layout.preferredHeight: 44
             flat: true

@@ -302,13 +302,16 @@ QmlBackend::QmlBackend(Settings *settings, QmlMainWindow *window)
     updater = new Updater(this);
     connect(updater, &Updater::Available, this, &QmlBackend::updateAvailable);
     connect(updater, &Updater::Progress, this, &QmlBackend::updateProgress);
+    connect(updater, &Updater::StateChanged, this, &QmlBackend::updateStateChanged);
     connect(updater, &Updater::Failed, this, [this](const QString &reason) {
         emit error(tr("Update failed"), reason);
     });
     connect(updater, &Updater::QuitRequested, this, []() {
         QCoreApplication::quit();
     }, Qt::QueuedConnection);
-    QTimer::singleShot(4000, updater, &Updater::Check);
+    QTimer::singleShot(4000, updater, [this]() {
+        updater->Check(false);
+    });
 
     QObject *frame_obj = new QObject();
     frame_thread = new QThread(frame_obj);
@@ -2720,4 +2723,24 @@ void PsnConnectionWorker::ConnectPsnConnection(StreamSession *session, const QSt
 void QmlBackend::installUpdate()
 {
     updater->Install();
+}
+
+void QmlBackend::checkForUpdate()
+{
+    updater->Check(true);
+}
+
+void QmlBackend::restartForUpdate()
+{
+    updater->Restart();
+}
+
+int QmlBackend::updateState() const
+{
+    return updater ? updater->GetState() : 0;
+}
+
+int QmlBackend::updatePercent() const
+{
+    return updater ? updater->GetPercent() : 0;
 }

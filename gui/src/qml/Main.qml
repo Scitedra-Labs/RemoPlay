@@ -550,12 +550,21 @@ Item {
             // never interrupt a game, the check runs again on the next start
             if (Chiaki.session)
                 return;
-            root.showConfirmDialog(qsTr("Update available"), qsTr("A new version of RemoPlay is ready. Update now? The app restarts by itself when it is done."), () => {
+            root.showConfirmDialog(qsTr("Update available"), qsTr("A new version of RemoPlay is out. Download it now? You can keep using the app meanwhile, and restart when it is ready."), () => {
                 errorTitleLabel.text = qsTr("Updating RemoPlay");
                 errorTextLabel.text = qsTr("Downloading the update...");
                 errorHideTimer.start();
                 Chiaki.installUpdate();
             });
+        }
+
+        // asked once: after "not now" the button on the main screen keeps offering the restart
+        property bool updateRestartAsked: false
+        function onUpdateStateChanged() {
+            if (Chiaki.updateState != 5 || updateRestartAsked || Chiaki.session)
+                return;
+            updateRestartAsked = true;
+            root.showConfirmDialog(qsTr("Update ready"), qsTr("The update is downloaded. Restart RemoPlay now to finish? It closes and opens again by itself."), () => Chiaki.restartForUpdate());
         }
 
         function onError(title, text) {
