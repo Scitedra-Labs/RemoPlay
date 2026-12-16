@@ -460,6 +460,15 @@ QmlBackend::QmlBackend(Settings *settings, QmlMainWindow *window)
     windows_wake_sleep = new WindowsWakeSleep(this);
     connect(windows_wake_sleep, &WindowsWakeSleep::wokeUp, this, &QmlBackend::resumeFromSleep);
     connect(windows_wake_sleep, &WindowsWakeSleep::sleeping, this, &QmlBackend::goToSleep);
+    // Windows only counts the keyboard and the mouse as activity, so playing with a controller looks idle to it.
+    // Keep the display and the computer awake for the whole session, and report controller input as activity,
+    // so the screen saver and display sleep stay away. Both run on the GUI thread, which the request belongs to.
+    connect(this, &QmlBackend::sessionChanged, this, [](StreamSession *s) {
+        SetThreadExecutionState(s ? (ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED) : ES_CONTINUOUS);
+    });
+    connect(ControllerManager::GetInstance(), &ControllerManager::ControllerMoved, this, []() {
+        SetThreadExecutionState(ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
+    });
 #endif
     refreshPsnToken();
 }
