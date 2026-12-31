@@ -3,6 +3,7 @@
 #include "updater.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -13,6 +14,7 @@
 #include <QNetworkRequest>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QUrl>
 
 // Set by the cloud build to the time of the commit it was built from.
@@ -79,6 +81,7 @@ void Updater::Check(bool manual)
 		}
 		const QJsonObject obj = QJsonDocument::fromJson(reply->readAll()).object();
 		const qint64 remote_build = obj.value(QStringLiteral("build")).toVariant().toLongLong();
+		expected_sha256 = QByteArray::fromHex(obj.value(QStringLiteral("sha256")).toString().toLatin1());
 		if(remote_build > own_build)
 		{
 			SetState(UpdateAvailable);
@@ -101,9 +104,16 @@ void Updater::Install()
 #ifdef UPDATE_ASSET_FILE
 	if(busy || state == Ready)
 		return;
-	const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-	const QString path = QDir(dir).filePath(QStringLiteral(UPDATE_ASSET_FILE));
-	QFile::remove(path);
+	// a new private folder each time, so another program cannot prepare or swap the installer
+	QTemporaryDir dir(QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("remoplay-update-XXXXXX")));
+	if(!dir.isValid())
+	{
+		SetState(Error);
+		emit Failed(tr("Could not save the update file"));
+		return;
+	}
+	dir.setAutoRemove(false);
+	const QString path = dir.filePath(QStringLiteral(UPDATE_ASSET_FILE));
 	download_file = new QFile(path, this);
 	if(!download_file->open(QIODevice::WriteOnly))
 	{
@@ -150,6 +160,18 @@ void Updater::Install()
 			emit Failed(tr("Downloading the update failed"));
 			return;
 		}
+		// run it only when it is exactly the published file
+		QCryptographicHash hash(QCryptographicHash::Sha256);
+		QFile downloaded(path);
+		if(expected_sha256.size() != 32 || !downloaded.open(QIODevice::ReadOnly) || !hash.addData(&downloaded) || hash.result() != expected_sha256)
+		{
+			downloaded.close();
+			QFile::remove(path);
+			SetState(Error);
+			emit Failed(tr("The downloaded update does not match the published one. Check for updates again"));
+			return;
+		}
+		downloaded.close();
 		// the new files are on the disk; they go in when the app restarts
 		ready_path = path;
 		SetState(Ready);
@@ -194,7 +216,7 @@ bool Updater::RunInstaller(const QString &path)
 		|| !QFileInfo(QFileInfo(app_path).absolutePath()).isWritable())
 		return false;
 
-	const QString script_path = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("remoplay-update.sh"));
+	const QString script_path = QFileInfo(path).absoluteDir().filePath(QStringLiteral("remoplay-update.sh"));
 	QFile script(script_path);
 	if(!script.open(QIODevice::WriteOnly | QIODevice::Truncate))
 		return false;

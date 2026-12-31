@@ -8,8 +8,9 @@ on:
       - 'docs/**'
       - 'README.md'
 
+# read by default; only the job that publishes may write
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,10 +19,13 @@ concurrency:
 jobs:
   build-mac_arm64_github:
     name: Build macOSX arm64 version Github
+    permissions:
+      contents: write # publishes to the 'latest' release
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           submodules: recursive
 
       - name: Install protobuf
@@ -100,5 +104,5 @@ jobs:
           gh release view latest --repo ${{ github.repository }} || gh release create latest --repo ${{ github.repository }} --title "RemoPlay" --notes "Automatic build of the newest version. Download links are on the project page." --latest || true
           gh release upload latest RemoPlay-macOS.dmg --repo ${{ github.repository }} --clobber
           # tells installed copies that a newer build exists (in-app update), uploaded after the dmg on purpose
-          echo "{\"build\": $(git log -1 --format=%ct)}" > version-macos.json
+          echo "{\"build\": $(git log -1 --format=%ct), \"sha256\": \"$(shasum -a 256 RemoPlay-macOS.dmg | cut -d' ' -f1)\"}" > version-macos.json
           gh release upload latest version-macos.json --repo ${{ github.repository }} --clobber

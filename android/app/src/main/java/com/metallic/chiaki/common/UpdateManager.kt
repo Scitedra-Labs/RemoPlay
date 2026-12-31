@@ -18,6 +18,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /**
  * In-app updates: looks at the "latest" GitHub release, downloads the newer APK
@@ -44,7 +45,7 @@ object UpdateManager
 			return
 		Thread {
 			val remote = try { fetchRemoteBuild() } catch(e: Exception) { Log.i(TAG, "Update check failed: $e"); return@Thread }
-			if(remote <= current)
+			if(remote.build <= current)
 				return@Thread
 			activity.runOnUiThread {
 				if(activity.isFinishing || activity.isDestroyed)
@@ -52,7 +53,7 @@ object UpdateManager
 				MaterialAlertDialogBuilder(activity)
 					.setTitle(R.string.update_title)
 					.setMessage(R.string.update_message)
-					.setPositiveButton(R.string.update_now) { _, _ -> downloadAndInstall(activity) }
+					.setPositiveButton(R.string.update_now) { _, _ -> downloadAndInstall(activity, remote.sha256) }
 					.setNegativeButton(R.string.update_later, null)
 					.show()
 			}
@@ -74,13 +75,16 @@ object UpdateManager
 		return connection
 	}
 
-	private fun fetchRemoteBuild(): Long
+	private class RemoteBuild(val build: Long, val sha256: String)
+
+	private fun fetchRemoteBuild(): RemoteBuild
 	{
 		val connection = open("version-android.json")
 		try
 		{
 			val text = connection.inputStream.bufferedReader().use { it.readText() }
-			return JSONObject(text).getLong("build")
+			val json = JSONObject(text)
+			return RemoteBuild(json.getLong("build"), json.optString("sha256"))
 		}
 		finally
 		{
@@ -88,7 +92,7 @@ object UpdateManager
 		}
 	}
 
-	private fun downloadAndInstall(activity: Activity)
+	private fun downloadAndInstall(activity: Activity, sha256: String)
 	{
 		val context = activity.applicationContext
 		Toast.makeText(context, R.string.update_downloading, Toast.LENGTH_LONG).show()
@@ -105,6 +109,12 @@ object UpdateManager
 				{
 					connection.disconnect()
 				}
+				// install only the exact file that was published (Android also checks the signing key)
+				if(sha256.length != 64 || !fileSha256(file).equals(sha256, ignoreCase = true))
+				{
+					file.delete()
+					throw SecurityException("update checksum mismatch")
+				}
 				install(context, file)
 			}
 			catch(e: Exception)
@@ -113,6 +123,22 @@ object UpdateManager
 				activity.runOnUiThread { Toast.makeText(context, R.string.update_failed, Toast.LENGTH_LONG).show() }
 			}
 		}.start()
+	}
+
+	private fun fileSha256(file: File): String
+	{
+		val digest = MessageDigest.getInstance("SHA-256")
+		file.inputStream().use { input ->
+			val buffer = ByteArray(65536)
+			while(true)
+			{
+				val count = input.read(buffer)
+				if(count < 0)
+					break
+				digest.update(buffer, 0, count)
+			}
+		}
+		return digest.digest().joinToString("") { "%02x".format(it) }
 	}
 
 	private fun install(context: Context, file: File)
