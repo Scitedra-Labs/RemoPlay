@@ -3,6 +3,7 @@
 #ifndef REMOPLAY_UPDATER_H
 #define REMOPLAY_UPDATER_H
 
+#include <QByteArray>
 #include <QObject>
 #include <QString>
 
@@ -49,6 +50,8 @@ class Updater : public QObject
 		int state = Idle;
 		int percent = 0;
 		QString ready_path;
+		// SHA-256 of the installer, from the same small file that announces the build
+		QByteArray expected_sha256;
 };
 
 #endif // REMOPLAY_UPDATER_H

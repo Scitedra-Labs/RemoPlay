@@ -8,8 +8,9 @@ on:
       - 'docs/**'
       - 'README.md'
 
+# read by default; only the job that publishes may write
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,10 +19,13 @@ concurrency:
 jobs:
   build-android:
     name: Build Android APK
+    permissions:
+      contents: write # publishes to the 'latest' release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           submodules: recursive
 
       - uses: actions/setup-java@v4
@@ -72,6 +76,6 @@ jobs:
           gh release upload latest RemoPlay-Android.apk --repo ${{ github.repository }} --clobber
           # tells installed copies that a newer build exists (in-app update), uploaded after the APK on purpose
           if [ "$REMOPLAY_SELF_UPDATE" = "1" ]; then
-            echo "{\"build\": $(git log -1 --format=%ct)}" > version-android.json
+            echo "{\"build\": $(git log -1 --format=%ct), \"sha256\": \"$(sha256sum RemoPlay-Android.apk | cut -d' ' -f1)\"}" > version-android.json
             gh release upload latest version-android.json --repo ${{ github.repository }} --clobber
           fi
